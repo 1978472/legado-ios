@@ -315,6 +315,9 @@ struct SourceManagementView: View {
     }
 
     @ViewBuilder private var textImportActions: some View {
+        Button("导入内置精选书源", systemImage: "books.vertical") {
+            Task { await sourceLibrary.importBundledDefaultSources(force: true) }
+        }
         Button("URL 或粘贴 JSON", systemImage: "link.badge.plus") { showsTextImporter = true }
         Button("从剪贴板导入口令", systemImage: "doc.on.clipboard") { clipboard.read(for: .bookSource) }
         Button("生成阅读口令", systemImage: "square.and.arrow.up") { showsGenerator = true }
