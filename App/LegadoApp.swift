@@ -63,6 +63,9 @@ struct LegadoApp: App {
                         } catch {
                             sourceLibrary.notice = .init(kind: .error, title: "书库恢复失败", detail: error.localizedDescription)
                         }
+                        if !ProcessInfo.processInfo.arguments.contains("-uiAutomation") {
+                            await sourceLibrary.importBundledDefaultSources(force: false)
+                        }
                     }
                     async let loadRules: Void = replaceRuleLibrary.load()
                     async let loadActivity: Void = readingActivity.load()
