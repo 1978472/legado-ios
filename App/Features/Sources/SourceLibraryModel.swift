@@ -414,6 +414,42 @@ final class SourceLibraryModel: ObservableObject {
 
     func importText(_ text: String) async { await importRemoteURL(text) }
 
+    func importBundledDefaultSources(force: Bool = false) async {
+        let seedFlagKey = "hasSeededBundledSources_v1"
+        if !force {
+            if !sources.isEmpty || UserDefaults.standard.bool(forKey: seedFlagKey) {
+                return
+            }
+        }
+        guard let url = Bundle.main.url(forResource: "bundledBookSources", withExtension: "json") else {
+            if force {
+                notice = .init(kind: .error, title: "未找到内置书源", detail: "安装包内缺少 bundledBookSources.json")
+            }
+            return
+        }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let data = try Data(contentsOf: url)
+            let result = try await Task.detached(priority: .userInitiated) { [importer] in
+                try importer.prepare(data: data, existing: [], duplicatePolicy: .replace)
+            }.value
+            try await saveImport(result.sources, replaced: result.replaced, warnings: result.warnings.count)
+            UserDefaults.standard.set(true, forKey: seedFlagKey)
+            if !force {
+                notice = .init(
+                    kind: .success,
+                    title: "已载入精选小说书源",
+                    detail: "已自动导入 \(result.sources.count) 个实测可用文字书源"
+                )
+            }
+        } catch {
+            if force {
+                notice = .init(kind: .error, title: "内置书源导入失败", detail: error.localizedDescription)
+            }
+        }
+    }
+
     func importRemoteURL(_ value: String) async {
         isWorking = true
         defer { isWorking = false }
